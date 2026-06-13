@@ -433,6 +433,29 @@ base_url: "https://tg.mybb-jy.top/bot"
 
 ---
 
+### 7. **图片/文件下载失败（InvalidToken）**
+
+**问题**：配置了 `base_url` 代理后，消息收发送正常，但发送图片时 Hermes 报 `telegram.error.InvalidToken: Not Found`，无法看到图片内容。
+
+**原因**：Telegram Bot API 有两个端点：
+- `api.telegram.org/bot<token>/...` — 消息 API（走代理正常）
+- `api.telegram.org/file/bot<token>/...` — 文件下载（未走代理）
+
+在国内服务器上，文件下载直连 `api.telegram.org` 被墙，报 `InvalidToken` 错误。
+
+**解决**：在 Hermes 配置中添加 `base_file_url`：
+
+```yaml
+telegram:
+  extra:
+    base_url: "https://tg.mybb-jy.top/bot"       # 已有
+    base_file_url: "https://tg.mybb-jy.top/file/bot" # 新增，注意是 /file/bot 不是 /file
+```
+
+> 💡 Cloudflare Worker 代理是对 `/bot` 和 `/file` 路径一视同仁的，只要 Worker 代码做的是透明转发（见步骤 1），加上 `base_file_url` 配置后文件下载会自动走代理。
+
+---
+
 ## 完整操作脚本
 
 以下是完整的自动化脚本，可以一键部署：
@@ -564,27 +587,6 @@ chmod +x deploy.sh
 - [Cloudflare API 文档](https://developers.cloudflare.com/api/)
 - [python-telegram-bot 文档](https://docs.python-telegram-bot.org/)
 - [Hermes Agent 文档](https://github.com/your-org/hermes-agent)
-
-### 7. **图片/文件下载失败（InvalidToken）**
-
-**问题**：配置了 `base_url` 代理后，消息收发送正常，但发送图片时 Hermes 报 `telegram.error.InvalidToken: Not Found`，无法看到图片内容。
-
-**原因**：Telegram Bot API 有两个端点：
-- `api.telegram.org/bot<token>/...` — 消息 API（走代理正常）
-- `api.telegram.org/file/bot<token>/...` — 文件下载（未走代理）
-
-在国内服务器上，文件下载直连 `api.telegram.org` 被墙，报 `InvalidToken` 错误。
-
-**解决**：在 Hermes 配置中添加 `base_file_url`：
-
-```yaml
-telegram:
-  extra:
-    base_url: "https://tg.mybb-jy.top/bot"       # 已有
-    base_file_url: "https://tg.mybb-jy.top/file/bot" # 新增，注意是 /file/bot 不是 /file
-```
-
-> 💡 Cloudflare Worker 代理是对 `/bot` 和 `/file` 路径一视同仁的，只要 Worker 代码做的是透明转发（见步骤 1），加上 `base_file_url` 配置后文件下载会自动走代理。
 
 ---
 
