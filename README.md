@@ -231,14 +231,15 @@ curl -X POST \
 
 **配置文件**：`config.yaml`（通常在 `~/.hermes/config.yaml` 或项目目录下）
 
-在 `telegram` 部分添加 `extra.base_url`：
+在 `telegram` 部分添加 `extra.base_url` 和 `extra.base_file_url`：
 
 ```yaml
 # Hermes Agent 配置
 telegram:
   token: "your-bot-token-here"    # 你的 Telegram Bot Token
   extra:
-    base_url: "https://tg.mybb-jy.top/bot"   # ⚠️ 必须以 /bot 结尾
+    base_url: "https://tg.mybb-jy.top/bot"       # ⚠️ 必须以 /bot 结尾
+    base_file_url: "https://tg.mybb-jy.top/file" # ⚠️ 必须以 /file 结尾
 ```
 
 **配置说明**：
@@ -246,13 +247,16 @@ telegram:
 | 配置项 | 说明 |
 |--------|------|
 | `telegram.token` | 你的 Telegram Bot Token（从 @BotFather 获取） |
-| `telegram.extra.base_url` | 代理地址，**必须以 `/bot` 结尾** |
+| `telegram.extra.base_url` | 消息 API 代理地址，**必须以 `/bot` 结尾** |
+| `telegram.extra.base_file_url` | 文件下载代理地址，**必须以 `/file` 结尾** |
 
-> ⚠️ **关键**：`base_url` **必须以 `/bot` 结尾**！  
+> ⚠️ **关键**：`base_url` **必须以 `/bot` 结尾**，`base_file_url` **必须以 `/file` 结尾**！  
 > 这是因为 `python-telegram-bot` 库会在 `base_url` 后面直接拼接 `token/method`。  
 > 例如调用 `getMe` 时，实际请求 URL 会是：  
 > `https://tg.mybb-jy.top/bot{token}/getMe`  
-> 如果不以 `/bot` 结尾，URL 格式会不对，请求会失败。
+> 而下载图片时请求的是：  
+> `https://tg.mybb-jy.top/file/bot{token}/<file_path>`  
+> 如果不以正确后缀结尾，URL 格式会不对，请求会失败。
 
 **DashScope 配置**（如果使用阿里云 DashScope 作为 LLM 后端）：
 
@@ -512,6 +516,7 @@ echo "请在 Hermes 配置中添加："
 echo "telegram:"
 echo "  extra:"
 echo "    base_url: \"https://${SUBDOMAIN}.${DOMAIN}/bot\""
+echo "    base_file_url: \"https://${SUBDOMAIN}.${DOMAIN}/file\""
 echo ""
 echo "然后重启：hermes gateway restart"
 ```
@@ -560,6 +565,27 @@ chmod +x deploy.sh
 - [python-telegram-bot 文档](https://docs.python-telegram-bot.org/)
 - [Hermes Agent 文档](https://github.com/your-org/hermes-agent)
 
+### 7. **图片/文件下载失败（InvalidToken）**
+
+**问题**：配置了 `base_url` 代理后，消息收发送正常，但发送图片时 Hermes 报 `telegram.error.InvalidToken: Not Found`，无法看到图片内容。
+
+**原因**：Telegram Bot API 有两个端点：
+- `api.telegram.org/bot<token>/...` — 消息 API（走代理正常）
+- `api.telegram.org/file/bot<token>/...` — 文件下载（未走代理）
+
+在国内服务器上，文件下载直连 `api.telegram.org` 被墙，报 `InvalidToken` 错误。
+
+**解决**：在 Hermes 配置中添加 `base_file_url`：
+
+```yaml
+telegram:
+  extra:
+    base_url: "https://tg.mybb-jy.top/bot"       # 已有
+    base_file_url: "https://tg.mybb-jy.top/file" # 新增，注意是 /file 不是 /bot
+```
+
+> 💡 Cloudflare Worker 代理是对 `/bot` 和 `/file` 路径一视同仁的，只要 Worker 代码做的是透明转发（见步骤 1），加上 `base_file_url` 配置后文件下载会自动走代理。
+
 ---
 
-*最后更新：2025 年 6 月*
+*最后更新：2026-06-14*
