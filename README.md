@@ -239,7 +239,7 @@ telegram:
   token: "your-bot-token-here"    # 你的 Telegram Bot Token
   extra:
     base_url: "https://tg.mybb-jy.top/bot"       # ⚠️ 必须以 /bot 结尾
-    base_file_url: "https://tg.mybb-jy.top/file" # ⚠️ 必须以 /file 结尾
+    base_file_url: "https://tg.mybb-jy.top/file/bot" # ⚠️ 必须以 /file/bot 结尾
 ```
 
 **配置说明**：
@@ -516,7 +516,7 @@ echo "请在 Hermes 配置中添加："
 echo "telegram:"
 echo "  extra:"
 echo "    base_url: \"https://${SUBDOMAIN}.${DOMAIN}/bot\""
-echo "    base_file_url: \"https://${SUBDOMAIN}.${DOMAIN}/file\""
+echo "    base_file_url: \"https://${SUBDOMAIN}.${DOMAIN}/file/bot\""
 echo ""
 echo "然后重启：hermes gateway restart"
 ```
@@ -581,7 +581,7 @@ chmod +x deploy.sh
 telegram:
   extra:
     base_url: "https://tg.mybb-jy.top/bot"       # 已有
-    base_file_url: "https://tg.mybb-jy.top/file" # 新增，注意是 /file 不是 /bot
+    base_file_url: "https://tg.mybb-jy.top/file/bot" # 新增，注意是 /file/bot 不是 /file
 ```
 
 > 💡 Cloudflare Worker 代理是对 `/bot` 和 `/file` 路径一视同仁的，只要 Worker 代码做的是透明转发（见步骤 1），加上 `base_file_url` 配置后文件下载会自动走代理。
